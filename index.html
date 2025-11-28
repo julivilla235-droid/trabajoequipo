@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema CRUD con localStorage</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 20px; text-align: center; }
+        .form-container, .main-content { padding: 30px; }
+        .form-group { margin-bottom: 20px; position: relative; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+        input, select { width: 100%; padding: 12px 15px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 16px; transition: all 0.3s ease; }
+        input:focus, select:focus { outline: none; border-color: #4facfe; box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1); }
+        .error { color: #e74c3c; font-size: 14px; margin-top: 5px; display: block; }
+        .success { color: #27ae60; font-size: 14px; margin-top: 5px; display: block; }
+        .btn { padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: 600; transition: all 0.3s ease; margin: 5px; }
+        .btn-primary { background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3); }
+        .btn-danger { background: linear-gradient(45deg, #ff6b6b 0%, #ee5a24 100%); color: white; }
+        .btn-danger:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(238, 90, 36, 0.3); }
+        .btn-warning { background: linear-gradient(45deg, #feca57 0%, #ff9ff3 100%); color: #333; }
+        .hidden { display: none; }
+        .welcome-section { text-align: center; margin-bottom: 30px; padding: 20px; background: linear-gradient(45deg, #a8edea 0%, #fed6e3 100%); border-radius: 10px; }
+        .user-list { margin-top: 20px; }
+        .user-card { display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #4facfe; }
+        .search-box { width: 100%; margin-bottom: 20px; }
+        .auth-container { display: flex; flex-direction: column; gap: 20px; }
+        .footer { background: #2c3e50; color: white; text-align: center; padding: 15px; font-size: 14px; }
+        .footer span { font-weight: 600; color: #4facfe; }
+        @media (max-width: 768px) { 
+            .user-card { flex-direction: column; gap: 10px; text-align: center; }
+            .form-group input:nth-child(2) { margin-top: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Sistema CRUD con localStorage</h1>
+        </div>
+
+        <!-- Sección de Autenticación -->
+        <div id="authSection" class="form-container">
+            <div class="auth-container">
+                <div id="loginForm">
+                    <h2>🔐 Iniciar Sesión</h2>
+                    <div class="form-group">
+                        <label>Correo Electrónico:</label>
+                        <input type="email" id="loginEmail" placeholder="tu@correo.com">
+                        <span class="error" id="loginEmailError"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Contraseña:</label>
+                        <input type="password" id="loginPassword" placeholder="••••••••">
+                        <span class="error" id="loginPasswordError"></span>
+                    </div>
+                    <button class="btn btn-primary" onclick="loginUser()">Iniciar Sesión</button>
+                    <p style="text-align: center; margin-top: 15px;">
+                        ¿No tienes cuenta? <a href="#" onclick="showRegister()" style="color: #4facfe; font-weight: 600;">Regístrate aquí</a>
+                    </p>
+                </div>
+
+                <div id="registerForm" class="hidden">
+                    <h2>📝 Registro de Usuario</h2>
+                    <div class="form-group">
+                        <label>Nombre Completo:</label>
+                        <input type="text" id="regName" placeholder="Juan Pérez">
+                        <span class="error" id="regNameError"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Correo Electrónico:</label>
+                        <input type="email" id="regEmail" placeholder="juan@correo.com">
+                        <span class="error" id="regEmailError"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Contraseña:</label>
+                        <input type="password" id="regPassword" placeholder="Mínimo 6 caracteres">
+                        <span class="error" id="regPasswordError"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Confirmar Contraseña:</label>
+                        <input type="password" id="regConfirmPassword" placeholder="Repite la contraseña">
+                        <span class="error" id="regConfirmPasswordError"></span>
+                    </div>
+                    <button class="btn btn-primary" onclick="registerUser()">Registrarse</button>
+                    <p style="text-align: center; margin-top: 15px;">
+                        ¿Ya tienes cuenta? <a href="#" onclick="showLogin()" style="color: #4facfe; font-weight: 600;">Inicia sesión</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Página Principal -->
+        <div id="mainSection" class="main-content">
+            <div class="welcome-section">
+                <h2>¡Bienvenido, <span id="welcomeName"></span>! 👋</h2>
+                <button class="btn btn-danger" onclick="logout()">🚪 Salir</button>
+            </div>
+
+            <h3>📋 Gestión de Usuarios (CRUD)</h3>
+            
+            <div class="form-group">
+                <label>Búsqueda:</label>
+                <input type="text" id="searchInput" class="search-box" placeholder="Buscar por nombre o email..." onkeyup="filterUsers()">
+            </div>
+
+            <div class="form-group" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="newName" placeholder="Nombre" style="flex: 1; min-width: 200px;">
+                <input type="email" id="newEmail" placeholder="Email" style="flex: 1; min-width: 200px;">
+                <button class="btn btn-primary" onclick="addUser()">➕ Nuevo Usuario</button>
+            </div>
+
+            <div id="userList" class="user-list"></div>
+        </div>
+
+        <!-- Footer con Integrantes -->
+        <div class="footer">
+            <p>Desarrollado por: <span>Yeison Aguirre</span>, <span>Juliana Villa</span>, <span>Sorlin Palacios</span></p>
+        </div>
+    </div>
+
+    <script>
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+            attachRealTimeValidators();
+        });
+
+        // Validaciones en tiempo real
+        function attachRealTimeValidators() {
+            ['regName', 'regEmail', 'regPassword', 'regConfirmPassword'].forEach(id => {
+                document.getElementById(id).addEventListener('input', function() {
+                    validateField(id);
+                });
+            });
+            
+            document.getElementById('loginEmail').addEventListener('input', function() {
+                validateLoginEmail();
+            });
+            
+            document.getElementById('loginPassword').addEventListener('input', function() {
+                validateLoginPassword();
+            });
+        }
+
+        // Validaciones de registro
+        function validateField(fieldId) {
+            const field = document.getElementById(fieldId);
+            const errorEl = document.getElementById(fieldId + 'Error');
+            let isValid = true;
+            let errorMsg = '';
+
+            switch(fieldId) {
+                case 'regName':
+                    if (field.value.trim().length < 2) {
+                        errorMsg = 'El nombre debe tener al menos 2 caracteres';
+                        isValid = false;
+                    }
+                    break;
+                case 'regEmail':
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (!emailRegex.test(field.value)) {
+                        errorMsg = 'Email inválido';
+                        isValid = false;
+                    }
+                    break;
+                case 'regPassword':
+                    if (field.value.length < 6) {
+                        errorMsg = 'La contraseña debe tener al menos 6 caracteres';
+                        isValid = false;
+                    }
+                    break;
+                case 'regConfirmPassword':
+                    const password = document.getElementById('regPassword').value;
+                    if (field.value !== password) {
+                        errorMsg = 'Las contraseñas no coinciden';
+                        isValid = false;
+                    }
+                    break;
+            }
+
+            if (isValid) {
+                errorEl.textContent = '';
+                errorEl.className = 'success';
+                errorEl.textContent = '✓';
+            } else {
+                errorEl.textContent = errorMsg;
+                errorEl.className = 'error';
+            }
+        }
+
+        function validateLoginEmail() {
+            const email = document.getElementById('loginEmail');
+            const errorEl = document.getElementById('loginEmailError');
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            
+            if (!emailRegex.test(email.value)) {
+                errorEl.textContent = 'Email inválido';
+                errorEl.className = 'error';
+            } else {
+                errorEl.textContent = '';
+            }
+        }
+
+        function validateLoginPassword() {
+            const password = document.getElementById('loginPassword');
+            const errorEl = document.getElementById('loginPasswordError');
+            
+            if (password.value.length < 3) {
+                errorEl.textContent = 'Mínimo 3 caracteres';
+                errorEl.className = 'error';
+            } else {
+                errorEl.textContent = '';
+            }
+        }
+
+        // Autenticación
+        function registerUser() {
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+
+            if (!name || !email || !password || password.length < 6) {
+                alert('Por favor completa todos los campos correctamente');
+                return;
+            }
+
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const existingUser = users.find(u => u.email === email);
+            
+            if (existingUser) {
+                alert('Este email ya está registrado');
+                return;
+            }
+
+            const newUser = { id: Date.now(), name, email, password };
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            alert('¡Usuario registrado exitosamente!');
+            showLogin();
+            document.getElementById('registerForm').querySelectorAll('input').forEach(input => input.value = '');
+        }
+
+        function loginUser() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const user = users.find(u => u.email === email && u.password === password);
+
+            if (user) {
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                showMainSection();
+            } else {
+                alert('Credenciales incorrectas');
+            }
+        }
+
+        function logout() {
+            if (confirm('¿Estás seguro de que deseas salir?')) {
+                localStorage.removeItem('currentUser');
+                showAuthSection();
+            }
+        }
+
+        function checkAuthStatus() {
+            const currentUser = localStorage.getItem('currentUser');
+            if (currentUser) {
+                showMainSection();
+            }
+        }
+
+        // Navegación
+        function showLogin() {
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+        }
+
+        function showRegister() {
+            document.getElementById('registerForm').classList.remove('hidden');
+            document.getElementById('loginForm').classList.add('hidden');
+        }
+
+        function showMainSection() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            document.getElementById('welcomeName').textContent = currentUser.name;
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('mainSection').classList.remove('hidden');
+            renderUsers();
+        }
+
+        function showAuthSection() {
+            document.getElementById('mainSection').classList.add('hidden');
+            document.getElementById('authSection').classList.remove('hidden');
+            showLogin();
+        }
+
+        // CRUD Usuarios
+        function addUser() {
+            const name = document.getElementById('newName').value.trim();
+            const email = document.getElementById('newEmail').value.trim();
+            
+            if (!name || !email) {
+                alert('Completa todos los campos');
+                return;
+            }
+
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const newUser = { id: Date.now(), name, email };
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            document.getElementById('newName').value = '';
+            document.getElementById('newEmail').value = '';
+            renderUsers();
+        }
+
+        function editUser(id) {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const userIndex = users.findIndex(u => u.id == id);
+            const user = users[userIndex];
+            
+            const newName = prompt('Nuevo nombre:', user.name);
+            const newEmail = prompt('Nuevo email:', user.email);
+            
+            if (newName && newEmail) {
+                users[userIndex] = { ...user, name: newName, email: newEmail };
+                localStorage.setItem('users', JSON.stringify(users));
+                renderUsers();
+            }
+        }
+
+        function deleteUser(id) {
+            if (confirm('¿Eliminar este usuario?')) {
+                let users = JSON.parse(localStorage.getItem('users')) || [];
+                users = users.filter(u => u.id != id);
+                localStorage.setItem('users', JSON.stringify(users));
+                renderUsers();
+            }
+        }
+
+        function renderUsers(usersToRender = null) {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const filteredUsers = usersToRender || users;
+            const userList = document.getElementById('userList');
+            
+            if (filteredUsers.length === 0) {
+                userList.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">No hay usuarios registrados</p>';
+                return;
+            }
+
+            userList.innerHTML = filteredUsers.map(user => `
+                <div class="user-card">
+                    <div>
+                        <strong>${user.name}</strong> 
+                        <br>
+                        <small>${user.email}</small>
+                    </div>
+                    <div>
+                        <button class="btn btn-warning" onclick="editUser(${user.id})" style="padding: 8px 15px; font-size: 14px;">✏️ Editar</button>
+                        <button class="btn btn-danger" onclick="deleteUser(${user.id})" style="padding: 8px 15px; font-size: 14px;">🗑️ Eliminar</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterUsers() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const filtered = users.filter(user => 
+                user.name.toLowerCase().includes(searchTerm) || 
+                user.email.toLowerCase().includes(searchTerm)
+            );
+            renderUsers(filtered);
+        }
+    </script>
+</body>
+</html>
